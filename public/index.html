@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Follower Audit</title>
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #1a1a24;
+    --surface2: #24243a;
+    --border: #2a2a40;
+    --text: #e4e4ec;
+    --muted: #8888a0;
+    --accent: #6c5ce7;
+    --accent-hover: #7d6ff0;
+    --danger: #e74c6f;
+    --success: #2ed573;
+    --warning: #ffa502;
+    --radius: 12px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+
+  header h1 {
+    font-size: 24px;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), #a29bfe);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  header .subtitle {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+  }
+
+  /* Stats grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    background: var(--surface2);
+    border-radius: var(--radius);
+    padding: 16px;
+    text-align: center;
+  }
+
+  .stat-card .number {
+    font-size: 28px;
+    font-weight: 700;
+  }
+
+  .stat-card .number.green { color: var(--success); }
+  .stat-card .number.red { color: var(--danger); }
+  .stat-card .number.orange { color: var(--warning); }
+  .stat-card .number.purple { color: var(--accent); }
+
+  .stat-card .label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Upload area */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .upload-zone:hover {
+    border-color: var(--accent);
+    background: rgba(108, 92, 231, 0.05);
+  }
+
+  .upload-zone.dragging {
+    border-color: var(--accent);
+    background: rgba(108, 92, 231, 0.1);
+  }
+
+  .upload-zone .icon {
+    font-size: 40px;
+    margin-bottom: 8px;
+  }
+
+  .upload-zone p {
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .upload-zone .or {
+    color: var(--muted);
+    margin: 8px 0;
+    font-size: 12px;
+  }
+
+  /* File input hidden */
+  #file-input { display: none; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-danger {
+    background: var(--danger);
+    color: white;
+  }
+
+  .btn-danger:hover { background: #ff5a7a; }
+
+  .btn-small {
+    padding: 6px 14px;
+    font-size: 13px;
+  }
+
+  /* User list */
+  .user-list { list-style: none; }
+
+  .user-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 8px;
+    transition: background 0.15s;
+  }
+
+  .user-item:hover {
+    background: var(--surface2);
+  }
+
+  .user-item + .user-item {
+    border-top: 1px solid var(--border);
+    border-top: none;
+  }
+
+  .user-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .user-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--surface2);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: var(--muted);
+    overflow: hidden;
+  }
+
+  .user-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .user-name {
+    font-weight: 600;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .user-name a {
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .user-name a:hover { color: var(--accent); }
+
+  .user-fullname {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .user-action a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    text-decoration: none;
+    background: var(--surface2);
+    color: var(--text);
+    transition: all 0.15s;
+  }
+
+  .user-action a:hover {
+    background: var(--danger);
+    color: white;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 4px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    background: var(--accent);
+    color: white;
+  }
+
+  .tab .count {
+    font-size: 12px;
+    opacity: 0.7;
+    margin-left: 4px;
+  }
+
+  /* Tab panels */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Status badge */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .badge-empty { 
+    color: var(--muted);
+    text-align: center;
+    padding: 20px;
+    font-size: 14px;
+  }
+
+  /* Timeline */
+  .timeline {
+    list-style: none;
+  }
+
+  .timeline-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+  }
+
+  .timeline-item + .timeline-item {
+    border-top: 1px solid var(--border);
+  }
+
+  .timeline-date {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .timeline-counts {
+    display: flex;
+    gap: 12px;
+    font-size: 14px;
+  }
+
+  .timeline-counts span { font-weight: 600; }
+
+  /* Loading */
+  .loading {
+    text-align: center;
+    padding: 20px;
+    color: var(--muted);
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Search */
+  .search-bar {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    font-size: 14px;
+    margin-bottom: 12px;
+  }
+
+  .search-bar:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .search-bar::placeholder { color: var(--muted); }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    body { padding: 12px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    header h1 { font-size: 20px; }
+    .user-item { flex-wrap: wrap; gap: 8px; }
+    .user-action { width: 100%; }
+    .user-action a { width: 100%; justify-content: center; }
+  }
+
+  /* Hidden file inputs */
+  #followers-input { display: none; }
+  #following-input { display: none; }
+
+  /* Upload file list */
+  .file-list {
+    margin: 12px 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .file-list li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--surface2);
+    border-radius: 6px;
+    margin-bottom: 6px;
+    font-size: 13px;
+  }
+
+  .file-list li .check { color: var(--success); }
+  .file-list li .cross { color: var(--danger); }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>📊 Follower Audit</h1>
+      <div class="subtitle">Instagram follower analysis — no third-party apps needed</div>
+    </div>
+    <button class="btn btn-small" onclick="location.reload()" title="Refresh">🔄</button>
+  </header>
+
+  <!-- Upload Section -->
+  <div class="card" id="upload-section">
+    <div class="card-title">📥 Upload Instagram Export</div>
+    <div class="upload-zone" id="drop-zone" onclick="document.getElementById('followers-input').click()">
+      <div class="icon">📁</div>
+      <p><strong>Drop your Instagram export files here</strong></p>
+      <p style="font-size: 12px; margin-top: 4px;">
+        You'll upload 2 files: <code>followers_1.json</code> and <code>following.json</code>
+      </p>
+      <div class="or">— or —</div>
+      <button class="btn btn-primary btn-small" onclick="event.stopPropagation();document.getElementById('followers-input').click()">
+        Select Files
+      </button>
+    </div>
+
+    <!-- Hidden file inputs -->
+    <input type="file" id="followers-input" accept=".json">
+    <input type="file" id="following-input" accept=".json">
+
+    <ul class="file-list" id="file-list" style="display:none"></ul>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn btn-primary" id="upload-btn" disabled onclick="uploadFiles()">
+        ⬆️ Upload & Analyse
+      </button>
+    </div>
+  </div>
+
+  <!-- Upload Instructions -->
+  <div class="card" style="background:var(--surface2);border-color:var(--accent)">
+    <div style="display:flex;gap:12px;align-items:flex-start">
+      <span style="font-size:20px">💡</span>
+      <div style="font-size:13px;color:var(--muted);line-height:1.6">
+        <strong style="color:var(--text)">How to get your files:</strong><br>
+        1. Go to <strong>Instagram Settings → Privacy → Download information</strong><br>
+        2. Request a data download (you'll get an email in a few hours)<br>
+        3. Extract the ZIP and find <code>followers_1.json</code> & <code>following.json</code><br>
+        4. Upload them here — your data stays on your machine, no third parties involved
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Section -->
+  <div id="status-section" style="display:none">
+    <!-- Stats -->
+    <div class="stats-grid" id="stats-grid"></div>
+
+    <!-- Tabs -->
+    <div class="card">
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-tab="nonmutual" onclick="switchTab('nonmutual')">
+          👋 Not Following Back <span class="count" id="count-nonmutual">0</span>
+        </button>
+        <button class="tab" data-tab="new" onclick="switchTab('new')">
+          🆕 New Followers <span class="count" id="count-new">0</span>
+        </button>
+        <button class="tab" data-tab="unfollowers" onclick="switchTab('unfollowers')">
+          👻 Unfollowers <span class="count" id="count-unfollowers">0</span>
+        </button>
+        <button class="tab" data-tab="history" onclick="switchTab('history')">
+          📜 History
+        </button>
+      </div>
+
+      <input type="text" class="search-bar" id="search" placeholder="🔍 Search usernames..." oninput="filterUsers()">
+
+      <div class="tab-panel active" id="panel-nonmutual">
+        <ul class="user-list" id="list-nonmutual"></ul>
+      </div>
+      <div class="tab-panel" id="panel-new">
+        <ul class="user-list" id="list-new"></ul>
+      </div>
+      <div class="tab-panel" id="panel-unfollowers">
+        <ul class="user-list" id="list-unfollowers"></ul>
+      </div>
+      <div class="tab-panel" id="panel-history">
+        <div id="history-content"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ─────────────────────────────────────────────────────────────
+
+const state = {
+  followersFile: null,
+  followingFile: null,
+  analysis: null,
+  snapshots: [],
+};
+
+// ─── File Handling ─────────────────────────────────────────────────────
+
+document.getElementById('followers-input').addEventListener('change', (e) => {
+  if (e.target.files.length > 0) {
+    state.followersFile = e.target.files[0];
+    updateFileList();
+    // If followers is selected and following isn't yet, prompt for following
+    if (state.followersFile && !state.followingFile) {
+      document.getElementById('following-input').click();
+    }
+  }
+});
+
+document.getElementById('following-input').addEventListener('change', (e) => {
+  if (e.target.files.length > 0) {
+    state.followingFile = e.target.files[0];
+    updateFileList();
+  }
+});
+
+// Also handle drag and drop on the drop zone
+const dropZone = document.getElementById('drop-zone');
+dropZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dropZone.classList.add('dragging');
+});
+dropZone.addEventListener('dragleave', () => {
+  dropZone.classList.remove('dragging');
+});
+dropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropZone.classList.remove('dragging');
+  const files = Array.from(e.dataTransfer.files);
+  for (const file of files) {
+    if (file.name === 'followers_1.json') state.followersFile = file;
+    else if (file.name === 'following.json') state.followingFile = file;
+  }
+  updateFileList();
+});
+
+function updateFileList() {
+  const list = document.getElementById('file-list');
+  list.style.display = 'block';
+  list.innerHTML = '';
+  const files = [
+    { name: 'followers_1.json', file: state.followersFile },
+    { name: 'following.json', file: state.followingFile },
+  ];
+  for (const f of files) {
+    const li = document.createElement('li');
+    if (f.file) {
+      li.innerHTML = `<span class="check">✅</span> ${f.name} <span style="color:var(--muted);font-size:12px;margin-left:auto">${f.file.name}</span>`;
+    } else {
+      li.innerHTML = `<span class="cross">❌</span> ${f.name} <span style="color:var(--muted);font-size:12px;margin-left:auto">not selected</span>`;
+    }
+    list.appendChild(li);
+  }
+  document.getElementById('upload-btn').disabled = !(state.followersFile && state.followingFile);
+}
+
+// ─── Upload ──────────────────────────────────────────────────────────────
+
+async function uploadFiles() {
+  if (!state.followersFile || !state.followingFile) return;
+
+  const uploadBtn = document.getElementById('upload-btn');
+  uploadBtn.disabled = true;
+  uploadBtn.textContent = '⏳ Uploading...';
+
+  try {
+    const followersText = await state.followersFile.text();
+    const followingText = await state.followingFile.text();
+
+    const res = await fetch('/api/upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        followers_json: followersText,
+        following_json: followingText,
+        label: `Manual upload ${new Date().toLocaleDateString()}`,
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Upload failed');
+
+    // Show success
+    document.getElementById('file-list').innerHTML = 
+      `<li style="color:var(--success)">✅ Success! ${data.followersCount} followers, ${data.followingCount} following analysed</li>`;
+
+    // Load the analysis
+    state.analysis = data.analysis;
+    renderAnalysis();
+
+  } catch (err) {
+    document.getElementById('file-list').innerHTML = 
+      `<li style="color:var(--danger)">❌ Error: ${err.message}</li>`;
+  } finally {
+    uploadBtn.textContent = '⬆️ Upload & Analyse';
+    uploadBtn.disabled = false;
+  }
+}
+
+// ─── Render ──────────────────────────────────────────────────────────────
+
+function renderAnalysis() {
+  if (!state.analysis) return;
+
+  document.getElementById('upload-section').style.display = 'none';
+  document.getElementById('status-section').style.display = 'block';
+
+  const a = state.analysis;
+
+  // Stats
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card">
+      <div class="number purple">${a.followersCount}</div>
+      <div class="label">Followers</div>
+    </div>
+    <div class="stat-card">
+      <div class="number purple">${a.followingCount}</div>
+      <div class="label">Following</div>
+    </div>
+    <div class="stat-card">
+      <div class="number ${a.nonMutuals.length > 0 ? 'orange' : 'green'}">${a.nonMutuals.length}</div>
+      <div class="label">Not Following Back</div>
+    </div>
+    <div class="stat-card">
+      <div class="number green">+${a.newFollowers.length}</div>
+      <div class="label">New Followers</div>
+    </div>
+    <div class="stat-card">
+      <div class="number ${a.unfollowers.length > 0 ? 'red' : 'green'}">${a.unfollowers.length}</div>
+      <div class="label">Unfollowers</div>
+    </div>
+  `;
+
+  // Update tab counts
+  document.getElementById('count-nonmutual').textContent = a.nonMutuals.length;
+  document.getElementById('count-new').textContent = a.newFollowers.length;
+  document.getElementById('count-unfollowers').textContent = a.unfollowers.length;
+
+  // Render lists
+  renderUserList('list-nonmutual', a.nonMutuals, 'nonmutual');
+  renderUserList('list-new', a.newFollowers, 'new');
+  renderUserList('list-unfollowers', a.unfollowers, 'unfollowers');
+  renderHistory();
+}
+
+function renderUserList(elementId, users, type) {
+  const el = document.getElementById(elementId);
+  if (!users || users.length === 0) {
+    const icons = { nonmutual: '🎉', new: '🎉', unfollowers: '🎉' };
+    el.innerHTML = `<li class="badge-empty">${icons[type] || ''} Nothing to show here</li>`;
+    return;
+  }
+
+  el.innerHTML = users.map(u => {
+    const username = u.username.replace(/^@/, '');
+    const profileUrl = `https://instagram.com/${username}`;
+    const initial = (username[0] || '?').toUpperCase();
+    return `
+      <li class="user-item" data-username="${username}">
+        <div class="user-info">
+          <div class="user-avatar">${initial}</div>
+          <div>
+            <div class="user-name"><a href="${profileUrl}" target="_blank">@${username}</a></div>
+            ${u.name ? `<div class="user-fullname">${u.name}</div>` : ''}
+          </div>
+        </div>
+        <div class="user-action">
+          <a href="${profileUrl}" target="_blank">
+            ${type === 'nonmutual' ? '👀 Unfollow →' : '👤 View Profile →'}
+          </a>
+        </div>
+      </li>
+    `;
+  }).join('');
+}
+
+function renderHistory() {
+  fetch('/api/snapshots')
+    .then(r => r.json())
+    .then(data => {
+      const el = document.getElementById('history-content');
+      if (!data.snapshots || data.snapshots.length === 0) {
+        el.innerHTML = '<div class="badge-empty">No previous snapshots</div>';
+        return;
+      }
+      el.innerHTML = `
+        <ul class="timeline">
+          ${data.snapshots.map((s, i) => {
+            const isLatest = i === 0;
+            return `
+              <li class="timeline-item">
+                <div>
+                  <strong style="font-size:14px">${new Date(s.created_at).toLocaleDateString()}</strong>
+                  <div class="timeline-date">${new Date(s.created_at).toLocaleString()}</div>
+                  ${isLatest ? '<span class="badge" style="background:var(--accent);color:white;margin-top:4px;display:inline-block">Latest</span>' : ''}
+                </div>
+                <div class="timeline-counts">
+                  <span>👥 ${s.followers_count}</span>
+                  <span>👤 ${s.following_count}</span>
+                </div>
+              </li>
+            `;
+          }).join('')}
+        </ul>
+      `;
+    });
+}
+
+// ─── Tabs ────────────────────────────────────────────────────────────────
+
+function switchTab(tabId) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelector(`[data-tab="${tabId}"]`).classList.add('active');
+  document.getElementById(`panel-${tabId}`).classList.add('active');
+}
+
+// ─── Search ──────────────────────────────────────────────────────────────
+
+function filterUsers() {
+  const q = document.getElementById('search').value.toLowerCase();
+  document.querySelectorAll('.user-item').forEach(item => {
+    const username = item.dataset.username || '';
+    item.style.display = username.includes(q) ? '' : 'none';
+  });
+}
+
+// ─── Initial Load ────────────────────────────────────────────────────────
+
+// Check if there's already data
+fetch('/api/status')
+  .then(r => r.json())
+  .then(data => {
+    if (data.snapshotCount > 0 && data.latestSnapshot) {
+      fetch('/api/analysis')
+        .then(r => r.json())
+        .then(analysis => {
+          state.analysis = analysis;
+          renderAnalysis();
+        });
+    }
+  })
+  .catch(() => {});
+</script>
+</body>
+</html>

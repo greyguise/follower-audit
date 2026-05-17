@@ -1,0 +1,13 @@
+{
+  "name": "follower-audit",
+  "version": "1.0.0",
+  "description": "Instagram Follower Audit — upload your data export and see who doesn't follow back",
+  "tasks": {
+    "start": "deno run --allow-read --allow-write --allow-net --allow-env mod.ts"
+  },
+  "imports": {
+    "@db/sqlite": "jsr:@db/sqlite@^0.12",
+    "@std/path": "jsr:@std/path@^1.0",
+    "@std/fs": "jsr:@std/fs@^1.0"
+  }
+}
